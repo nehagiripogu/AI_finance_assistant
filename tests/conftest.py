@@ -1,7 +1,10 @@
 import os
 
-# Must be set before `app` is imported: app.py creates its database engine on import.
+# Both must be set before `app` is imported: app.py reads them at import time.
+# These are dedicated test values, not production secrets. Real deployments set
+# SECRET_KEY in their own environment (see README, "Configuration").
 os.environ["DATABASE_URL"] = "sqlite:///:memory:"
+os.environ["SECRET_KEY"] = "test-only-secret-key-not-for-production"
 
 import pytest  # noqa: E402
 

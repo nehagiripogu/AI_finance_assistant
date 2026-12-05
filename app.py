@@ -13,7 +13,16 @@ import pandas as pd
 app = Flask(__name__)
 
 app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', 'sqlite:///database.db')
-app.config['SECRET_KEY'] = 'finance_secret'
+
+# Flask signs session cookies with SECRET_KEY. It must come from the environment,
+# never from the source code, and there is no fallback: a missing key stops startup.
+secret_key = os.environ.get('SECRET_KEY', '').strip()
+if not secret_key:
+    raise RuntimeError(
+        "SECRET_KEY environment variable is missing or empty. "
+        "Set it before starting the app. See README, 'Configuration'."
+    )
+app.config['SECRET_KEY'] = secret_key
 
 db.init_app(app)
 

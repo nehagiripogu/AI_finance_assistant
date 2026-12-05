@@ -82,6 +82,43 @@ Users can download their financial data as:
 - Accounts created before hashing was introduced still hold their plain-text password. When such a user logs in successfully, the stored value is replaced with a hash immediately. A wrong password leaves the record unchanged.
 - Accounts that never log in again remain in plain text. Converting them needs a one-off migration, which has not been written yet.
 
+## Configuration
+
+The app reads `SECRET_KEY` from an environment variable. Flask uses it to sign session cookies. There is no default value: the app refuses to start if `SECRET_KEY` is missing or empty.
+
+Generate a random key once:
+
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+**Local development**
+
+```bash
+export SECRET_KEY="paste-your-generated-key"   # Windows PowerShell: $env:SECRET_KEY = "..."
+python app.py
+```
+
+**Deployment on Render**
+
+1. Open the service in the Render dashboard and go to **Environment**.
+2. Enter a generated value for `SECRET_KEY`. `render.yaml` declares this variable with `sync: false`, so the value is entered in the dashboard and is never stored in Git.
+
+**Important**
+
+- Never commit a real `SECRET_KEY` to the repository.
+- The old hardcoded value `finance_secret` appeared in this repository's history and must not be used anywhere.
+- Changing `SECRET_KEY` invalidates all existing sessions, so users will need to log in again.
+
+**Running tests**
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+The tests set their own throwaway `SECRET_KEY` and an in-memory database (see `tests/conftest.py`), so they don't need your real configuration.
+
 ## Future Improvements
 
 - Integration with banking APIs  
