@@ -205,3 +205,11 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# Project runtime data: SQLite databases and generated reports
+database.db
+*.db
+*.sqlite
+*.sqlite3
+monthly_report.pdf
+financial_report.xlsx

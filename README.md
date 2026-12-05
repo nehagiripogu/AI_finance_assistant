@@ -75,6 +75,13 @@ Users can download their financial data as:
 
 ---
 
+## Password Storage
+
+- New passwords are stored as salted hashes created with Werkzeug's `generate_password_hash`. Plain-text passwords are never written for new accounts.
+- Login checks the entered password with `check_password_hash` against the stored hash.
+- Accounts created before hashing was introduced still hold their plain-text password. When such a user logs in successfully, the stored value is replaced with a hash immediately. A wrong password leaves the record unchanged.
+- Accounts that never log in again remain in plain text. Converting them needs a one-off migration, which has not been written yet.
+
 ## Future Improvements
 
 - Integration with banking APIs  
