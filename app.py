@@ -1,4 +1,8 @@
+import hmac
+import os
+
 from flask import Flask, render_template, request, redirect, session, send_file
+from werkzeug.security import generate_password_hash, check_password_hash
 from models import db, User, Transaction
 
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
@@ -8,13 +12,47 @@ import pandas as pd
 
 app = Flask(__name__)
 
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///database.db'
+app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', 'sqlite:///database.db')
 app.config['SECRET_KEY'] = 'finance_secret'
 
 db.init_app(app)
 
 with app.app_context():
     db.create_all()
+
+
+# PASSWORD HELPERS
+# Werkzeug hashes start with the method name, e.g. "scrypt:..." or "pbkdf2:...".
+HASH_PREFIXES = ("scrypt:", "pbkdf2:")
+
+
+def is_password_hash(stored):
+    return stored.startswith(HASH_PREFIXES)
+
+
+def verify_password(user, password):
+    """Return True if `password` matches the user's stored password.
+
+    Accounts created before hashing was added hold the plain-text password.
+    If one of those matches, replace the stored value with a hash so the
+    plain text is removed on the user's first successful login.
+    """
+    stored = user.password
+
+    if is_password_hash(stored):
+        try:
+            return check_password_hash(stored, password)
+        except ValueError:
+            # Malformed hash in the database: treat as a failed login.
+            return False
+
+    # Legacy plain-text record. Compare in constant time.
+    if hmac.compare_digest(stored.encode('utf-8'), password.encode('utf-8')):
+        user.password = generate_password_hash(password)
+        db.session.commit()
+        return True
+
+    return False
 
 
 @app.route('/')
@@ -37,7 +75,7 @@ def register():
         if existing_user:
             return "Email already registered"
 
-        new_user = User(name=name, email=email, password=password)
+        new_user = User(name=name, email=email, password=generate_password_hash(password))
 
         db.session.add(new_user)
         db.session.commit()
@@ -56,9 +94,9 @@ def login():
         email = request.form['email']
         password = request.form['password']
 
-        user = User.query.filter_by(email=email, password=password).first()
+        user = User.query.filter_by(email=email).first()
 
-        if user:
+        if user and verify_password(user, password):
             session['user_id'] = user.id
             return redirect('/dashboard')
 
