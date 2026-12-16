@@ -1,4 +1,5 @@
 from flask import Flask, render_template, request, redirect, session, send_file
+from werkzeug.security import generate_password_hash, check_password_hash
 from models import db, User, Transaction
 
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
@@ -37,7 +38,7 @@ def register():
         if existing_user:
             return "Email already registered"
 
-        new_user = User(name=name, email=email, password=password)
+        new_user = User(name=name, email=email, password=generate_password_hash(password))
 
         db.session.add(new_user)
         db.session.commit()
@@ -56,9 +57,9 @@ def login():
         email = request.form['email']
         password = request.form['password']
 
-        user = User.query.filter_by(email=email, password=password).first()
+        user = User.query.filter_by(email=email).first()
 
-        if user:
+        if user and check_password_hash(user.password, password):
             session['user_id'] = user.id
             return redirect('/dashboard')
 
